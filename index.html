@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://www.youtube.com/game_api/v1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pup Shield: Draw to Save</title>
+<meta name="description" content="Draw one line to shield the pup from angry bees for 10 seconds. 20 physics puzzle levels. Works with touch and mouse.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;color:#3a2a14}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;pointer-events:none;padding:3vmin}
+.screen.on{display:flex}
+.screen>*{pointer-events:auto}
+.logo{font-size:min(13vmin,92px);font-weight:900;color:#ffd21f;letter-spacing:1px;line-height:.95;text-align:center;
+ text-shadow:0 .5vmin 0 #b3561a,0 0 0 #000,3px 3px 0 #6b3510,-3px -3px 0 #6b3510,3px -3px 0 #6b3510,-3px 3px 0 #6b3510,0 1.6vmin 2vmin rgba(0,0,0,.25);pointer-events:none}
+.sub{font-size:min(3.6vmin,22px);background:rgba(255,255,255,.85);padding:1.2vmin 2.6vmin;border-radius:3vmin;text-align:center;max-width:90vw;pointer-events:none;box-shadow:0 .6vmin 0 rgba(0,0,0,.08)}
+.btn{border:0;cursor:pointer;font:inherit;font-weight:900;font-size:min(5vmin,30px);color:#fff;padding:1.8vmin 6vmin;border-radius:5vmin;
+ background:linear-gradient(#ffb43c,#ff7a1a);box-shadow:0 1vmin 0 #b84d0b,0 1.6vmin 2vmin rgba(0,0,0,.25);text-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .08s}
+.btn:active{transform:translateY(.6vmin) scale(.97);box-shadow:0 .4vmin 0 #b84d0b}
+.btn.green{background:linear-gradient(#7be05a,#3fae2a);box-shadow:0 1vmin 0 #2a7a1b,0 1.6vmin 2vmin rgba(0,0,0,.25)}
+.btn.blue{background:linear-gradient(#5cc8ff,#2a8de0);box-shadow:0 1vmin 0 #1a5c99,0 1.6vmin 2vmin rgba(0,0,0,.25)}
+.btn.small{font-size:min(3.8vmin,22px);padding:1.4vmin 4vmin}
+.row{display:flex;gap:2.4vmin;flex-wrap:wrap;justify-content:center}
+.icon{width:min(10vmin,58px);height:min(10vmin,58px);padding:0;border-radius:50%;font-size:min(5vmin,28px);display:flex;align-items:center;justify-content:center}
+#levels .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.8vmin;width:min(92vw,560px)}
+.lv{aspect-ratio:1;border:0;border-radius:2.6vmin;font:inherit;font-weight:900;font-size:min(5vmin,28px);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:linear-gradient(#ffcf4a,#f59b1b);box-shadow:0 .8vmin 0 #b5650c}
+.lv small{font-size:min(2.6vmin,14px);letter-spacing:1px;color:#fff6c9}
+.lv.locked{background:linear-gradient(#c9c9c9,#9b9b9b);box-shadow:0 .8vmin 0 #6d6d6d;cursor:default}
+.lv:active:not(.locked){transform:translateY(.4vmin)}
+.title2{font-size:min(8vmin,48px);font-weight:900;color:#fff;text-shadow:0 .5vmin 0 #b3561a,3px 3px 0 #6b3510,-3px -3px 0 #6b3510,3px -3px 0 #6b3510,-3px 3px 0 #6b3510}
+#hud{justify-content:flex-start;padding:max(2vmin,env(safe-area-inset-top)) 2vmin 0;pointer-events:none}
+#hud .bar{width:100%;max-width:760px;display:flex;align-items:center;gap:2vmin;pointer-events:auto}
+#lvlLabel{font-weight:900;font-size:min(4.6vmin,26px);color:#fff;text-shadow:2px 2px 0 #6b3510,-2px -2px 0 #6b3510,2px -2px 0 #6b3510,-2px 2px 0 #6b3510;white-space:nowrap}
+.ink{flex:1;height:min(4.4vmin,26px);background:rgba(0,0,0,.25);border-radius:3vmin;overflow:hidden;border:3px solid #fff;position:relative}
+.ink i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#3a3aff,#9a5cff);transition:width .05s}
+.ink b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(2.8vmin,15px);color:#fff;letter-spacing:1px}
+#timer{font-size:min(7vmin,40px);min-width:1.4em;text-align:center;font-weight:900;color:#fff;text-shadow:0 .5vmin 0 #b3561a,3px 3px 0 #6b3510,-3px -3px 0 #6b3510,3px -3px 0 #6b3510,-3px 3px 0 #6b3510;pointer-events:none;min-height:1em}
+#tip{margin-top:1vmin;pointer-events:none}
+.panel{background:#fff8e6;border:min(1vmin,6px) solid #fff;border-radius:5vmin;padding:4vmin 6vmin;display:flex;flex-direction:column;align-items:center;gap:2.4vmin;box-shadow:0 2vmin 4vmin rgba(0,0,0,.3);max-width:92vw;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.stars{font-size:min(13vmin,80px);letter-spacing:1vmin;line-height:1}
+.stars span{color:#d8cdb4;display:inline-block}
+.stars span.on{color:#ffc81f;text-shadow:0 .6vmin 0 #c47d00;animation:star .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes star{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1) rotate(0)}}
+#panelMsg{font-size:min(4vmin,22px);text-align:center}
+#shade{position:fixed;inset:0;background:rgba(30,20,0,.35);display:none}
+#shade.on{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="shade"></div>
+
+<div id="title" class="screen">
+  <div class="logo">PUP<br>SHIELD</div>
+  <div class="sub">Draw <b>one line</b> to protect the pup from angry bees.<br>Survive <b>10 seconds</b> to win!</div>
+  <button class="btn green" id="playBtn">PLAY</button>
+  <div class="row">
+    <button class="btn blue small" id="levelsBtn">LEVELS</button>
+    <button class="btn blue icon" id="soundBtn1" aria-label="Sound">🔊</button>
+  </div>
+  <div class="sub" id="starTotal">★ 0 / 60</div>
+</div>
+
+<div id="levels" class="screen">
+  <div class="title2">CHOOSE LEVEL</div>
+  <div class="grid" id="grid"></div>
+  <button class="btn blue small" id="backBtn">BACK</button>
+</div>
+
+<div id="hud" class="screen">
+  <div class="bar">
+    <button class="btn blue icon" id="pauseBtn" aria-label="Pause">❚❚</button>
+    <div id="lvlLabel">LEVEL 1</div>
+    <div class="ink"><i id="inkFill"></i><b>INK</b></div>
+    <div id="timer"></div>
+    <button class="btn icon" id="restartBtn" aria-label="Restart">↻</button>
+  </div>
+  <div id="tip" class="sub"></div>
+</div>
+
+<div id="panel" class="screen">
+  <div class="panel">
+    <div class="title2" id="panelTitle">GREAT!</div>
+    <div class="stars" id="stars"><span>★</span><span>★</span><span>★</span></div>
+    <div id="panelMsg"></div>
+    <div class="row" id="panelBtns"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
